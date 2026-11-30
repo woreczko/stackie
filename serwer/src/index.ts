@@ -14,7 +14,7 @@ interface Env {
 }
 
 interface Report {
-  /** "awaria": apka się wyłączyła; "błąd": użytkownik zgłasza, że coś nie działa. */
+  /** "awaria": apka się wyłączyła; "błąd": użytkownik zgłasza, że coś nie działa; "sugestia": pomysł, co dodać albo poprawić. */
   kind?: string;
   /** Krótki opis, np. "EXC_BREAKPOINT w Store.save". */
   title?: string;
@@ -25,6 +25,8 @@ interface Report {
   /** Słowa użytkownika (przy zgłoszeniu ręcznym albo dopisane do awarii). */
   note?: string;
   version?: string;
+  /** Adres do odpowiedzi, jeśli użytkownik go podał (tylko przy sugestii i zgłoszeniu ręcznym). */
+  contact?: string;
   /** "macOS 27.1", "iOS 27.2", "watchOS 27.0". */
   system?: string;
   model?: string;
@@ -72,7 +74,7 @@ async function handleReport(request: Request, env: Env): Promise<Response> {
   } catch {
     return reply(400, { error: "bad_json" });
   }
-  const kind = report.kind === "błąd" ? "błąd" : "awaria";
+  const kind = report.kind === "błąd" || report.kind === "sugestia" ? report.kind : "awaria";
   const details = clip(report.details, MAX_DETAILS);
   const note = clip(report.note, MAX_NOTE);
   // awaria musi mieć ślad, zgłoszenie ręczne musi mieć opis
@@ -90,7 +92,8 @@ async function handleReport(request: Request, env: Env): Promise<Response> {
   const title = clip(report.title, 120) || (kind === "awaria" ? "Awaria Stackie" : note.split("\n")[0].slice(0, 80));
   const entry = [
     `**Wersja:** ${version} · **System:** ${clip(report.system, 60) || "?"} · **Urządzenie:** ${clip(report.model, 60) || "?"}`,
-    note ? `\n**Użytkownik pisze:** ${note.replace(/\n/g, " ")}` : "",
+    note ? `\n**Użytkownik pisze:**\n\n> ${note.replace(/\n/g, "\n> ")}` : "",
+    clip(report.contact, 120) ? `\n**Odpowiedź na:** ${clip(report.contact, 120)}` : "",
     details ? "\n<details><summary>Szczegóły techniczne</summary>\n\n```\n" + details.replace(/```/g, "'''") + "\n```\n</details>" : "",
   ].join("\n");
 
@@ -121,9 +124,9 @@ async function handleReport(request: Request, env: Env): Promise<Response> {
       return reply(200, { ok: true, issue: issue.number });
     }
     const issue = await github(env, "/issues", "POST", {
-      title: `[błąd] ${title}`,
-      body: `Zgłoszenie wysłane ze Stackie.\n\n${entry}`,
-      labels: ["błąd"],
+      title: `[${kind}] ${title}`,
+      body: `${kind === "sugestia" ? "Sugestia wysłana" : "Zgłoszenie wysłane"} ze Stackie.\n\n${entry}`,
+      labels: [kind],
     });
     return reply(200, { ok: true, issue: issue.number });
   } catch (error) {

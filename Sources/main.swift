@@ -668,6 +668,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         // Na koniec
         menu.addItem(.separator())
         menu.addItem(item(L("Witaj i co nowego"), #selector(menuWelcome), "", "sparkles"))
+        menu.addItem(item(L("Wyślij sugestię…"), #selector(menuFeedback), "", "bubble.left"))
+        menu.addItem(item(L("Zgłoś błąd…"), #selector(menuBug), "", "ant"))
         menu.addItem(item(L("Zakończ Stosik"), #selector(menuQuit), "q"))
     }
 
@@ -676,6 +678,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if let icon { i.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil) }
         return i
     }
+
+    // okienko dopiero po zamknięciu menu (inaczej menu zostaje otwarte pod spodem)
+    @objc func menuFeedback() { DispatchQueue.main.async { Reports.askFeedback() } }
+    @objc func menuBug() { DispatchQueue.main.async { Reports.askManual() } }
 
     @objc func menuNew() { stack.orderFrontRegardless(); newNote() }
     @objc func menuToggle() { if stack.isVisible { stack.orderOut(nil); closeEditor() } else { stack.orderFrontRegardless() } }

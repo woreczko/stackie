@@ -25,6 +25,8 @@ final class Reports: NSObject, MXMetricManagerSubscriber {
         var signature = ""
         var details = ""
         var note = ""
+        /// Adres do odpowiedzi, jeśli użytkownik go podał (sugestia, zgłoszenie ręczne).
+        var contact = ""
         var version = APP_VERSION
         var system = "macOS " + ProcessInfo.processInfo.operatingSystemVersionString
         var model = Reports.model
@@ -156,28 +158,47 @@ final class Reports: NSObject, MXMetricManagerSubscriber {
         for var r in reports { r.note = field.stringValue; Reports.send(r) }
     }
 
-    /// Ustawienia → „Zgłoś błąd”: opis własnymi słowami.
+    /// „Zgłoś błąd”: opis własnymi słowami (ustawienia i menu na pasku).
     static func askManual() {
+        askText(kind: "błąd", title: L("Zgłoś błąd"),
+                info: L("Opisz, co nie działa. Wyślemy też wersję Stackie i systemu, bez treści karteczek."))
+    }
+
+    /// „Wyślij sugestię”: co dodać, co poprawić, co przeszkadza (menu na pasku).
+    static func askFeedback() {
+        askText(kind: "sugestia", title: L("Wyślij sugestię"),
+                info: L("Co dodać, co poprawić, co przeszkadza? Czytamy każdą wiadomość."))
+    }
+
+    /// Okienko z polem na tekst i nieobowiązkowym adresem do odpowiedzi.
+    private static func askText(kind: String, title: String, info: String) {
         NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert()
-        a.messageText = L("Zgłoś błąd")
-        a.informativeText = L("Opisz, co nie działa. Wyślemy też wersję Stackie i systemu, bez treści karteczek.")
+        a.messageText = title
+        a.informativeText = info
         let scroll = NSTextView.scrollableTextView()
-        scroll.frame = NSRect(x: 0, y: 0, width: 320, height: 110)
+        scroll.frame = NSRect(x: 0, y: 30, width: 320, height: 110)
         scroll.borderType = .bezelBorder
         let text = scroll.documentView as! NSTextView
         text.font = .systemFont(ofSize: 13)
         text.isRichText = false
-        a.accessoryView = scroll
+        let mail = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 22))
+        mail.placeholderString = L("E-mail, jeśli chcesz odpowiedzi (nieobowiązkowo)")
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 140))
+        box.addSubview(scroll); box.addSubview(mail)
+        a.accessoryView = box
         a.addButton(withTitle: L("Wyślij"))
         a.addButton(withTitle: L("Anuluj"))
         a.window.initialFirstResponder = text
         guard a.runModal() == .alertFirstButtonReturn else { return }
         let note = text.string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !note.isEmpty else { return }
-        send(Report(kind: "błąd", title: String(note.split(whereSeparator: \.isNewline).first ?? "").prefix(80).description, note: note)) { ok in
+        var r = Report(kind: kind, title: String(note.split(whereSeparator: \.isNewline).first ?? "").prefix(80).description, note: note)
+        r.contact = mail.stringValue.trimmingCharacters(in: .whitespaces)
+        send(r) { ok in
             let b = NSAlert()
-            b.messageText = ok ? L("Dziękujemy, zgłoszenie wysłane.") : L("Nie udało się wysłać. Sprawdź internet i spróbuj znowu.")
+            b.messageText = ok ? (kind == "sugestia" ? L("Dziękujemy za sugestię!") : L("Dziękujemy, zgłoszenie wysłane."))
+                               : L("Nie udało się wysłać. Sprawdź internet i spróbuj znowu.")
             b.runModal()
         }
     }
