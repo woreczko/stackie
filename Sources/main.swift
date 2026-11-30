@@ -668,8 +668,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         // Na koniec
         menu.addItem(.separator())
         menu.addItem(item(L("Witaj i co nowego"), #selector(menuWelcome), "", "sparkles"))
-        menu.addItem(item(L("Wyślij sugestię…"), #selector(menuFeedback), "", "bubble.left"))
-        menu.addItem(item(L("Zgłoś błąd…"), #selector(menuBug), "", "ant"))
+
+        // Napisz do nas: osobno pomysły i błędy
+        menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: L("Napisz do nas")))
+        menu.addItem(item(L("Wyślij sugestię…"), #selector(menuFeedback), "", "lightbulb"))
+        menu.addItem(item(L("Zgłoś błąd…"), #selector(menuBug), "", "exclamationmark.triangle"))
+        menu.addItem(.separator())
         menu.addItem(item(L("Zakończ Stosik"), #selector(menuQuit), "q"))
     }
 
