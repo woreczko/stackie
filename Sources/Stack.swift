@@ -828,6 +828,7 @@ struct SettingsView: View {
     @State private var theme = Theme.mode
     @State private var opacity = UIState.shared.restOpacity
     @State private var login = SMAppService.mainApp.status == .enabled
+    @State private var autoReports = Reports.sendsAutomatically
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -952,6 +953,9 @@ struct SettingsView: View {
                     }
                 }
             }
+            Toggle(L("Wysyłaj raporty awarii bez pytania"), isOn: $autoReports)
+                .toggleStyle(.switch).controlSize(.small)
+                .onChange(of: autoReports) { _, v in Reports.sendsAutomatically = v }
             Toggle(L("Otwieraj przy logowaniu"), isOn: $login)
                 .toggleStyle(.switch).controlSize(.small)
                 .onChange(of: login) { _, v in
@@ -963,6 +967,7 @@ struct SettingsView: View {
                 pill(LF("Kosz (%d)", Store.shared.trash.count), "trash") { AppDelegate.shared?.toggleTrash() }
                 pill(L("Witaj i co nowego"), "sparkles") { AppDelegate.shared?.showWelcome() }
                 pill(L("Kalendarz i podsumowanie"), "calendar") { AppDelegate.shared?.toggleCalendar() }
+                pill(L("Zgłoś błąd"), "ant") { DispatchQueue.main.async { Reports.askManual() } }
                 pill(L("Zakończ"), nil) { AppDelegate.shared?.menuQuit() }
             }
         }

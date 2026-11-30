@@ -112,6 +112,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             return
         }
         installEditMenu()
+        // awarie z poprzednich uruchomień (MetricKit) i raporty błędów
+        Reports.shared.start()
         if Reminders.enabled { UNUserNotificationCenter.current().delegate = self }
         Reminders.setup()
         buildStack()

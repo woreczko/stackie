@@ -5,3 +5,5 @@ wersje/
 DerivedData/
 kopie/
 *.xcodeproj/
+serwer/node_modules/
+serwer/.wrangler/

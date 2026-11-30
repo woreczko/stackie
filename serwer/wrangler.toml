@@ -1,0 +1,13 @@
+name = "stackie"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Raporty z apki trafiają jako zgłoszenia do tego prywatnego repozytorium (klucz: sekret GITHUB_TOKEN).
+REPORT_REPO = "woreczko/stackie-bledy"
+
+# Sekret (nie wpisywać tutaj): npx wrangler secret put GITHUB_TOKEN
+# Magazyn: który podpis awarii ma które zgłoszenie + dzienny limit na adres (założony 2026-11-30).
+[[kv_namespaces]]
+binding = "REPORTS"
+id = "65608ba77bfd4ff0bf704ecdf6374185"
