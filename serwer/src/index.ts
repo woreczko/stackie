@@ -52,7 +52,7 @@ async function github(env: Env, path: string, method: string, body?: object): Pr
   const response = await fetch(`https://api.github.com/repos/${env.REPORT_REPO}${path}`, {
     method,
     headers: {
-      authorization: `Bearer ${env.GITHUB_TOKEN}`,
+      authorization: `Bearer ${env.GITHUB_TOKEN?.trim()}`,
       accept: "application/vnd.github+json",
       "user-agent": "stackie-serwer",
       "content-type": "application/json",
