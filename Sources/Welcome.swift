@@ -5,7 +5,7 @@ import UserNotifications
 
 // MARK: - Okienko powitalne: strony z animacjami możliwości i historia zmian
 
-let APP_VERSION = "1.5"
+let APP_VERSION = "1.5.1"
 
 /// `since`: wersja, w której funkcja się pojawiła (po aktualizacji pokazujemy tylko nowsze strony).
 struct WelcomePage { let title: String; let text: String; let demo: AnyView; var since = "1.0" }
@@ -49,6 +49,7 @@ struct WelcomeView: View {
             WelcomePage(title: L("Ciemny wygląd"), text: L("Grafitowe karteczki, kolor tylko na brzegu i w kółkach. W ustawieniach: Wygląd. Tam też suwak przezroczystości stosu."), demo: AnyView(DemoDark()), since: "1.5"),
             WelcomePage(title: L("Karteczki pod Touch ID"), text: L("Kłódka w edytorze zasłania karteczkę w stosie. Otwiera się po Touch ID i zamyka, gdy zamkniesz edytor."), demo: AnyView(DemoLock()), since: "1.5"),
             WelcomePage(title: L("AI w notatce"), text: L("Różdżka obok „Zrób zadania”: popraw pisownię, uprość, przetłumacz albo streść notatkę. Zawsze możesz cofnąć."), demo: AnyView(DemoWand()), since: "1.5"),
+            WelcomePage(title: L("Napisz do nas"), text: L("W menu Stackie na pasku: „Wyślij sugestię…”, gdy masz pomysł, co dodać albo poprawić, i „Zgłoś błąd…”, gdy coś nie działa. Czytamy każdą wiadomość."), demo: AnyView(DemoFeedback()), since: "1.5.1"),
             WelcomePage(title: L("Szybciej do karteczki"), text: L("⌃⌥ Spacja otwiera szybką notatkę od razu z dyktowaniem. Tekst, link albo plik upuszczony na stos robi się karteczką."), demo: AnyView(DemoFast()), since: "1.5"),
             WelcomePage(title: L("Rozmiar stosu"), text: L("Mały ekran? W ustawieniach pod kółkiem zębatym zmniejszysz stos albo przełączysz się na małe karteczki: sam tytuł, data i licznik."), demo: AnyView(DemoSizes()), since: "1.3"),
         ]
@@ -126,6 +127,10 @@ struct WelcomeView: View {
 struct Release { let version: String; let date: String; let items: [String] }
 
 var RELEASES: [Release] {[
+    Release(version: "1.5.1", date: "30.11.2026", items: [
+        L("Napisz do nas: „Wyślij sugestię…” i „Zgłoś błąd…” w menu na pasku"),
+        L("Po awarii Stackie pyta, czy wysłać opis techniczny (bez treści karteczek)"),
+    ]),
     Release(version: "1.5", date: "28.11.2026", items: [
         L("Ciemny wygląd i suwak przezroczystości stosu"),
         L("Karteczki pod Touch ID: w stosie zasłonięte, ukryte w Spotlight i kalendarzu"),
@@ -918,6 +923,80 @@ struct DemoWand: View {
                 .opacity(menu).scaleEffect(0.9 + 0.1 * menu, anchor: .topLeading)
             }
         }
+    }
+}
+
+/// Menu na pasku: „Wyślij sugestię…”, okienko z wpisywanym tekstem i podziękowanie.
+struct DemoFeedback: View {
+    var body: some View {
+        Loop(period: 7) { t in
+            let menu = ease(t, 0.04, 0.12) * (1 - ease(t, 0.3, 0.34))
+            let pick = t > 0.2
+            let win = ease(t, 0.34, 0.42)
+            let idea = L("Dodajcie widżet z listą na dziś na zegarek")
+            let typed = String(idea.prefix(Int(Double(idea.count) * ease(t, 0.44, 0.66))))
+            let press = t > 0.7 && t < 0.74
+            let thanks = ease(t, 0.74, 0.8)
+            ZStack(alignment: .topLeading) {
+                // ikona Stackie na pasku i rozwinięte menu
+                VStack(alignment: .leading, spacing: 4) {
+                    Image(systemName: "square.stack.3d.up.fill").font(.system(size: 13)).foregroundStyle(.white)
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(RoundedRectangle(cornerRadius: 5).fill(.white.opacity(0.1 + 0.2 * menu)))
+                    VStack(alignment: .leading, spacing: 2) {
+                        menuRow(L("Witaj i co nowego"), "sparkles", on: false)
+                        Divider().padding(.vertical, 2)
+                        Text(L("Napisz do nas")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(Color.inkFixed.opacity(0.45))
+                            .padding(.horizontal, 8).padding(.top, 2)
+                        menuRow(L("Wyślij sugestię…"), "lightbulb", on: pick)
+                        menuRow(L("Zgłoś błąd…"), "exclamationmark.triangle", on: false)
+                    }
+                    .padding(5).frame(width: 190, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 9).fill(.white))
+                    .opacity(menu).scaleEffect(0.94 + 0.06 * menu, anchor: .topLeading)
+                }
+                // okienko sugestii
+                VStack(alignment: .leading, spacing: 8) {
+                    if thanks < 0.5 {
+                        Text(L("Wyślij sugestię")).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.inkFixed)
+                        Text(typed + (t > 0.44 && t < 0.68 ? "|" : "")).font(.system(size: 12)).foregroundStyle(Color.inkFixed.opacity(0.85))
+                            .padding(8).frame(width: 236, height: 58, alignment: .topLeading)
+                            .background(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.inkFixed.opacity(0.18)))
+                        HStack {
+                            Spacer()
+                            Text(L("Wyślij")).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white)
+                                .padding(.horizontal, 14).padding(.vertical, 5)
+                                .background(Capsule().fill(Color(hex: 0x2F7BF6).opacity(press ? 0.7 : 1)))
+                                .scaleEffect(press ? 0.94 : 1)
+                        }
+                        .frame(width: 236)
+                    } else {
+                        VStack(spacing: 8) {
+                            Image(systemName: "checkmark.circle.fill").font(.system(size: 30)).foregroundStyle(Color(hex: 0x5BB870))
+                            Text(L("Dziękujemy za sugestię!")).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.inkFixed)
+                        }
+                        .frame(width: 236, height: 104)
+                        .opacity(ease(thanks, 0.5, 1))
+                    }
+                }
+                .padding(14)
+                .background(RoundedRectangle(cornerRadius: 12).fill(PAPER_FIXED).shadow(color: .black.opacity(0.3), radius: 10, y: 4))
+                .offset(x: 120, y: 34)
+                .opacity(win).scaleEffect(0.92 + 0.08 * win)
+            }
+            .frame(width: 400, height: 190, alignment: .topLeading)
+        }
+    }
+
+    private func menuRow(_ t: String, _ icon: String, on: Bool) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: icon).font(.system(size: 11)).frame(width: 14)
+            Text(t).font(.system(size: 12))
+        }
+        .foregroundStyle(on ? .white : Color.inkFixed)
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 5).fill(on ? Color(hex: 0x2F7BF6) : .clear))
     }
 }
 

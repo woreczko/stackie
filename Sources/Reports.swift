@@ -49,7 +49,8 @@ final class Reports: NSObject, MXMetricManagerSubscriber {
         handle(MXMetricManager.shared.pastDiagnosticPayloads)
     }
 
-    func didReceive(_ payloads: [MXDiagnosticPayload]) { handle(payloads) }
+    // MetricKit woła to z innego wątku; wszystko obsługujemy na głównym, żeby ta sama awaria nie przeszła dwa razy
+    func didReceive(_ payloads: [MXDiagnosticPayload]) { DispatchQueue.main.async { self.handle(payloads) } }
 
     /// Awarie, których jeszcze nie obsłużyliśmy (MetricKit potrafi podać ten sam pakiet drugi raz).
     private func handle(_ payloads: [MXDiagnosticPayload]) {
